@@ -1,0 +1,36 @@
+# .landq.toml for a monorepo with a Python service and an iOS app.
+# The queue reads this file from the target branch only. Omitted sections take the defaults in landq/config.py.
+
+[queue]
+target = "main"
+merge_method = "squash"
+pipeline_depth = 3
+
+[titles]
+scopes = ["service", "app", "docs", "ci"]
+max_subject = 72
+
+[[lanes]]
+name = "service"
+command = ["sh", "-c", "cd service && uv run ruff check . && uv run basedpyright && uv run pytest -n 6"]
+paths = ["service/**", "pyproject.toml"]
+risk = 0.025
+seconds = 240
+failed_test = '^FAILED (?P<test>\S+)'
+errors = ['\b[1-9]\d* errors?, \d+ warnings?']
+blame = [
+  { pattern = '^FAILED (?P<path>tests/[^\s:]+\.py)', prefix = "service/" },
+  { pattern = '(?P<path>service/\S+?\.py):\d+:\d+ - error', prefix = "" },
+]
+flake = { max_failed = 2, rerun_prefixes = ["tests/integration/"] }
+
+[[lanes]]
+name = "app"
+command = ["sh", "-c", "cd app && xcodebuild -scheme App -destination 'generic/platform=iOS Simulator' build"]
+paths = ["app/**", "service/openapi.json"]
+risk = 0.15
+seconds = 600
+blame = [{ pattern = '(?P<path>app/\S+?\.swift):\d+(?::\d+)?: error', prefix = "" }]
+
+[security]
+sensitive = [".github/workflows/**", ".landq.toml", "service/auth/**"]
