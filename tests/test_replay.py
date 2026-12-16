@@ -87,3 +87,9 @@ def test_the_command_exits_one_when_a_decision_differs(tmp_path: Path, capsys: p
     _ = path.write_text(recorded.model_dump_json() + "\n" + differing.model_dump_json() + "\n")
     assert main([str(path), "2", "16", "2"]) == 1
     assert "2 decisions replayed, 1 differ" in capsys.readouterr().out
+
+
+def test_a_pause_of_another_change_is_not_equivalent():
+    """Found by an outside review: a recorded Pause of #999 for a batch of #7 matched before."""
+    paused = record([member(7, ["service/a.py"])], MainHealth.RED, action("Pause", [999], 0), (4, 8, 4))
+    assert len(replay([paused], WINDOW, NO_CAP).mismatches) == 1

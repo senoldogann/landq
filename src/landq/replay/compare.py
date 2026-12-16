@@ -57,8 +57,10 @@ def same_decision(recorded: ActionRecord, core: ActionRecord, record: SettleReco
     red main, where the core, told main is red, waits for main. Both leave the change queued until main moves."""
     if recorded == core:
         return True
-    lone_ordinary = len(record.members) == 1 and not record.members[0].first
-    return recorded.kind == "Pause" and core.kind == "WaitForMain" and lone_ordinary
+    if len(record.members) != 1 or record.members[0].first:
+        return False
+    lone = record.members[0].number
+    return recorded.kind == "Pause" and recorded.numbers == [lone] and core.kind == "WaitForMain"
 
 
 def replay(records: Sequence[SettleRecord], window: WindowPolicy, settle: SettlePolicy) -> Replay:
